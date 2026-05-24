@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>स्मार्ट बारी कॅलेंडर (Final Version)</title>
+    <style>
+        /* --- CSS स्टाईल --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            background-color: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            max-width: 480px;
+            width: 100%;
+        }
+        h2 {
+            text-align: center;
+            color: #2c3e50;
+            margin-top: 0;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 15px;
+        }
+        .section {
+            border: 1px solid #e1e4e8;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            background-color: #fff;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+            margin-bottom: 10px;
+            outline: none;
+        }
+        input:focus { border-color: #6c5ce7; }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            color: white;
+            transition: background 0.3s;
+        }
+        button:hover { opacity: 0.9; }
+        
+        .btn-cal { background-color: #6c5ce7; }
+        .btn-check { background-color: #0984e3; }
+        .btn-list { background-color: #00b894; }
+
+        /* --- कॅलेंडर ग्रिड --- */
+        #calendarView {
+            margin-top: 15px;
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            text-align: center;
+        }
+        .cal-header {
+            font-weight: bold;
+            font-size: 13px;
+            padding: 5px 0;
+            color: #555;
+        }
+        .cal-day {
+            padding: 10px 2px;
+            border-radius: 6px;
+            font-size: 14px;
+            border: 1px solid #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 30px;
+        }
+        /* बारी आहे (हिरवा) */
+        .bari-yes {
+            background-color: #2ecc71;
+            color: white;
+            font-weight: bold;
+            border-color: #27ae60;
+        }
+        /* सुट्टी आहे (राखाडी) */
+        .bari-no {
+            background-color: #dfe6e9;
+            color: #b2bec3;
+        }
+        .cal-empty { background: transparent; }
+        
+        /* रिजल्ट बॉक्स */
+        #singleResult {
+            margin-top: 10px;
+            padding: 15px;
+            text-align: center;
+            border-radius: 8px;
+            font-weight: bold;
+            display: none; /* सुरुवातीला लपवा */
+        }
+        
+        /* जोडी लिस्ट स्टाईल */
+        .bari-pair-card {
+            background-color: #f1f8e9;
+            border-left: 5px solid #7cb342;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        #calendarTitle {
+            text-align: center;
+            margin-top: 10px;
+            font-weight: 800;
+            color: #6c5ce7;
+            font-size: 1.1em;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>🗓️ स्मार्ट बारी मॅनेजर</h2>
+
+    <div class="section" style="border: 2px solid #6c5ce7;">
+        <label>📅 महिन्याचे कॅलेंडर पहा:</label>
+        <input type="month" id="monthInput">
+        <button class="btn-cal" onclick="generateCalendar()">कॅलेंडर दाखवा</button>
+        
+        <div id="calendarTitle"></div>
+        <div id="calendarView"></div>
+        
+        <div style="margin-top:15px; font-size:12px; text-align:center; display:flex; justify-content:center; gap:15px;">
+            <div style="display:flex; align-items:center;">
+                <span style="width:12px; height:12px; background:#2ecc71; margin-right:5px; border-radius:2px;"></span> बारी आहे
+            </div>
+            <div style="display:flex; align-items:center;">
+                <span style="width:12px; height:12px; background:#dfe6e9; margin-right:5px; border-radius:2px;"></span> सुट्टी
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <label>🔍 विशिष्ट तारीख तपासा:</label>
+        <input type="date" id="checkDate">
+        <button class="btn-check" onclick="checkSingleDate()">तपासा</button>
+        <div id="singleResult"></div>
+    </div>
+
+    <div class="section">
+        <label>📋 पुढील यादी काढा (दिवस):</label>
+        <input type="number" id="daysToCheck" value="60" placeholder="उदा. 60">
+        <button class="btn-list" onclick="generatePairList()">यादी पहा</button>
+        <div id="listResult" style="margin-top:10px; max-height:250px; overflow-y:auto; padding-right:5px;"></div>
+    </div>
+</div>
+
+<script>
+    // --- कॉन्फिगरेशन ---
+    // 14 फेब्रुवारी 2024 ही बेस तारीख आहे. (Year, Month Index 0-11, Date)
+    // Month 1 = February
+    const BASE_DATE_OBJ = new Date(2024, 1, 14); 
+
+    /**
+     * मुख्य लॉजिक फंक्शन
+     * कोणत्याही तारखेची बारी आहे की नाही हे ठरवते.
+     * Return: true (बारी आहे), false (सुट्टी आहे)
+     */
+    function getBariStatus(targetDate) {
+        // 1. बेस तारीख आणि टार्गेट तारीख यांची वेळ 00:00:00 करणे
+        const base = new Date(BASE_DATE_OBJ);
+        base.setHours(0, 0, 0, 0);
+
+        const target = new Date(targetDate);
+        target.setHours(0, 0, 0, 0);
+
+        // 2. वेळेचा फरक (Milliseconds)
+        const diffTime = target - base;
+        
+        // 3. दिवसांचा फरक (Math.round वापरल्याने 0.99 दिवसांचा एरर येत नाही)
+        const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+        
+        // 4. सायकल लॉजिक: (दिवस % 4)
+        // निगेटिव्ह दिवस आले तरी सायकल बिघडू नये म्हणून लॉजिक:
+        const cycleIndex = ((diffDays % 4) + 4) % 4;
+
+        // सायकल: 0,1 = बारी (True) | 2,3 = सुट्टी (False)
+        return cycleIndex < 2;
+    }
+
+    // --- 1. कॅलेंडर जनरेटर ---
+    function generateCalendar() {
+        const monthInput = document.getElementById('monthInput').value;
+        const calDiv = document.getElementById('calendarView');
+        const titleDiv = document.getElementById('calendarTitle');
+
+        if (!monthInput) { alert("कृपया महिना निवडा!"); return; }
+
+        const [year, month] = monthInput.split('-').map(Number);
+        
+        // महिन्याचे नाव सेट करणे
+        const dateObj = new Date(year, month - 1, 1);
+        titleDiv.innerText = dateObj.toLocaleDateString('mr-IN', { month: 'long', year: 'numeric' });
+
+        let html = `
+            <div class="cal-header" style="color:#e74c3c">रवी</div>
+            <div class="cal-header">सोम</div>
+            <div class="cal-header">मंगळ</div>
+            <div class="cal-header">बुध</div>
+            <div class="cal-header">गुरू</div>
+            <div class="cal-header">शुक्र</div>
+            <div class="cal-header">शनी</div>
+        `;
+
+        // 1 तारखेचा वार (0=रवी...6=शनी)
+        const firstDayIndex = new Date(year, month - 1, 1).getDay();
+        // महिन्यात एकूण दिवस
+        const daysInMonth = new Date(year, month, 0).getDate();
+
+        // सुरुवातीच्या रिकाम्या जागा
+        for (let i = 0; i < firstDayIndex; i++) {
+            html += `<div class="cal-empty"></div>`;
+        }
+
+        // दिवस रेंडर करणे
+        for (let d = 1; d <= daysInMonth; d++) {
+            const currentDayDate = new Date(year, month - 1, d);
+            const isBari = getBariStatus(currentDayDate);
+            
+            const cssClass = isBari ? "bari-yes" : "bari-no";
+            
+            html += `<div class="cal-day ${cssClass}">${d}</div>`;
+        }
+
+        calDiv.innerHTML = html;
+    }
+
+    // --- 2. सिंगल तारीख तपासणी ---
+    function checkSingleDate() {
+        const inputVal = document.getElementById('checkDate').value;
+        const resultDiv = document.getElementById('singleResult');
+        
+        if (!inputVal) { alert("तारीख निवडा!"); return; }
+
+        // इनपुट 'YYYY-MM-DD' म्हणून येते, ते Local Time मध्ये कन्व्हर्ट करा
+        const [y, m, d] = inputVal.split('-').map(Number);
+        const dateObj = new Date(y, m - 1, d);
+
+        const isBari = getBariStatus(dateObj);
+        
+        // तारीख फॉरमॅट
+        const dayName = dateObj.toLocaleDateString('mr-IN', { weekday: 'long' });
+        const formattedDate = dateObj.toLocaleDateString('en-GB'); // DD/MM/YYYY
+
+        resultDiv.style.display = "block";
+        if (isBari) {
+            resultDiv.style.background = "#d4edda";
+            resultDiv.style.color = "#155724";
+            resultDiv.style.border = "1px solid #c3e6cb";
+            resultDiv.innerHTML = `✅ <strong>${formattedDate}</strong> (${dayName})<br><br><span style="font-size:1.2em">आज बारी आहे!</span>`;
+        } else {
+            resultDiv.style.background = "#f8d7da";
+            resultDiv.style.color = "#721c24";
+            resultDiv.style.border = "1px solid #f5c6cb";
+            resultDiv.innerHTML = `❌ <strong>${formattedDate}</strong> (${dayName})<br><br><span style="font-size:1.2em">आज सुट्टी आहे.</span>`;
+        }
+    }
+
+    // --- 3. यादी जनरेटर (List) ---
+    function generatePairList() {
+        const limit = parseInt(document.getElementById('daysToCheck').value) || 60;
+        const listDiv = document.getElementById('listResult');
+        
+        let d = new Date(); // आजपासून सुरुवात
+        d.setHours(0,0,0,0);
+
+        let html = "";
+        let count = 0;
+        let pairBuffer = [];
+
+        // लूप फिरवून जोड्या शोधणे (Limit * 3 दिवस चेक करू म्हणजे पुरेश्या जोड्या मिळतील)
+        for (let i = 0; i < limit * 3; i++) { 
+            let checkDate = new Date(d);
+            checkDate.setDate(d.getDate() + i);
+            
+            if (getBariStatus(checkDate)) {
+                pairBuffer.push(checkDate);
+            } else {
+                pairBuffer = []; // साखळी तुटली, बफर रिकामे करा
+            }
+
+            // दोन दिवस सापडले (जोडी पूर्ण झाली)
+            if (pairBuffer.length === 2) {
+                const date1 = pairBuffer[0].toLocaleDateString('en-GB');
+                const day1 = pairBuffer[0].toLocaleDateString('mr-IN', { weekday: 'short' });
+                
+                const date2 = pairBuffer[1].toLocaleDateString('en-GB');
+                const day2 = pairBuffer[1].toLocaleDateString('mr-IN', { weekday: 'short' });
+
+                html += `
+                <div class="bari-pair-card">
+                    <div><strong>${date1}</strong> <small>(${day1})</small></div>
+                    <div style="color:#aaa; font-size:12px;">&</div>
+                    <div><strong>${date2}</strong> <small>(${day2})</small></div>
+                </div>`;
+                
+                pairBuffer = []; // बफर रिकामे, पुढची जोडी शोधण्यासाठी
+                count++;
+            }
+            if(count >= limit) break; // हव्या तेवढ्या जोड्या मिळाल्या की थांबा
+        }
+
+        listDiv.innerHTML = html || "<div style='text-align:center; padding:10px;'>माहिती उपलब्ध नाही...</div>";
+    }
+
+    // पेज लोड झाल्यावर आजचा महिना आणि तारीख आपोआप सेट करा
+    window.onload = function() {
+        const today = new Date();
+        // महिना इनपुटसाठी YYYY-MM फॉरमॅट
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        document.getElementById('monthInput').value = `${yyyy}-${mm}`;
+        
+        // तारीख इनपुटसाठी YYYY-MM-DD
+        const dd = String(today.getDate()).padStart(2, '0');
+        document.getElementById('checkDate').value = `${yyyy}-${mm}-${dd}`;
+    };
+</script>
+
+</body>
+</html>
